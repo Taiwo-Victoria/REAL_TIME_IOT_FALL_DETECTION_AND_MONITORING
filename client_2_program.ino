@@ -14,17 +14,17 @@
 #define CLIENT_NUMBER 2
 
 const char* ssid = "FallMonitor";
-const char* wifiPassword = "fallmonitoring";
+const char* wifiPassword = "**************";
 
 #if CLIENT_NUMBER == 1
 
 const char* node = "node01";
-const char* mqttPassword = "client1password";
+const char* mqttPassword = "***************";
 
 #else
 
 const char* node = "node02";
-const char* mqttPassword = "client2password";
+const char* mqttPassword = "*****************";
 
 #endif
 
