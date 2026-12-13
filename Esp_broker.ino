@@ -1,34 +1,84 @@
 #include <WiFi.h>
 #include <PicoMQTT.h>
+#include <cstring>
+
+// ===== CONFIGURATION =====
 
 const char* ssid = "FallMonitor";
-const char* password = "fallmonitor2026";
+const char* wifiPassword = "**************";
 
-PicoMQTT::Server mqtt;
+const char* node1Password = "**************";
+const char* node2Password = "**************";
+const char* dashboardPassword = "***************";
+
+// ===== AUTHENTICATION =====
+
+class SecureBroker : public PicoMQTT::Server {
+
+protected:
+
+  PicoMQTT::ConnectReturnCode auth(
+    const char* client_id,
+    const char* username,
+    const char* password
+  ) override {
+
+    if (!username || !password) {
+      return PicoMQTT::CRC_BAD_USERNAME_OR_PASSWORD;
+    }
+
+    bool valid =
+      (strcmp(username, "node01") == 0 &&
+       strcmp(password, node1Password) == 0)
+      ||
+      (strcmp(username, "node02") == 0 &&
+       strcmp(password, node2Password) == 0)
+      ||
+      (strcmp(username, "dashboard") == 0 &&
+       strcmp(password, dashboardPassword) == 0);
+
+    if (valid) {
+      Serial.printf("Accepted: %s\n", client_id);
+      return PicoMQTT::CRC_ACCEPTED;
+    }
+
+    Serial.println("Unauthorized connection");
+
+    return PicoMQTT::CRC_BAD_USERNAME_OR_PASSWORD;
+  }
+};
+
+SecureBroker mqtt;
+
+// ===== STARTUP =====
 
 void setup() {
+
   Serial.begin(115200);
 
   WiFi.mode(WIFI_AP);
 
-  if (!WiFi.softAP(ssid, password)) {
+  IPAddress ip(192, 168, 4, 1);
+  IPAddress mask(255, 255, 255, 0);
+
+  WiFi.softAPConfig(ip, ip, mask);
+
+  if (!WiFi.softAP(ssid, wifiPassword)) {
+
     Serial.println("WiFi AP failed");
+
     while (true) delay(1000);
   }
-
-  Serial.println("WiFi Network Created");
 
   Serial.print("Broker IP: ");
   Serial.println(WiFi.softAPIP());
 
-  mqtt.subscribe("#",
+  mqtt.subscribe("iot/fall/#",
     [](const char* topic, const char* payload) {
 
-      Serial.print("Topic: ");
       Serial.println(topic);
-
-      Serial.print("Message: ");
       Serial.println(payload);
+
     }
   );
 
@@ -38,5 +88,7 @@ void setup() {
 }
 
 void loop() {
+
   mqtt.loop();
+  delay(1);
 }
